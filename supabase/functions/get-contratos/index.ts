@@ -32,20 +32,37 @@ Deno.serve(async (req) => {
     const { locadora } = await req.json();
     if (!locadora) return json({ error: "locadora é obrigatório" }, 400);
 
-    const res = await fetch("https://modocorreapp.com.br/api/1.1/wf/pool_contratos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ locadora }),
-    });
+    // A resposta de API do Bubble corta listas em 50: pool_contratos aceita "inicio" e
+    // devolve 50 por vez. Se o endpoint ainda for o antigo (ignora "inicio"), a página
+    // seguinte repete a anterior e paramos.
+    const PAGINA = 50;
+    const contratos: any[] = [];
+    const vistos = new Set<string>();
+    let resposta: Record<string, unknown> = {};
 
-    if (!res.ok) {
-      const err = await res.text().catch(() => "");
-      return json({ error: `Erro ao buscar contratos: ${res.status}`, detail: err }, 502);
+    for (let pagina = 0; pagina < 100; pagina++) {
+      const res = await fetch("https://modocorreapp.com.br/api/1.1/wf/pool_contratos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locadora, inicio: pagina * PAGINA }),
+      });
+
+      if (!res.ok) {
+        const err = await res.text().catch(() => "");
+        return json({ error: `Erro ao buscar contratos: ${res.status}`, detail: err }, 502);
+      }
+
+      const data = await res.json();
+      if (pagina === 0) resposta = data?.response ?? {};
+      const lista: any[] = data?.response?.contratos ?? [];
+      const novos = lista.filter((c) => !c?._id || !vistos.has(c._id));
+      novos.forEach((c) => c?._id && vistos.add(c._id));
+      contratos.push(...novos);
+
+      if (lista.length < PAGINA || novos.length === 0) break;
     }
 
-    const data = await res.json();
-    // Retorna debug para inspecionar a estrutura real da API
-    return json({ data: data?.response ?? data, _debug: data });
+    return json({ data: { ...resposta, contratos } });
   } catch (err: any) {
     return json({ error: err.message || "Erro interno" }, 500);
   }

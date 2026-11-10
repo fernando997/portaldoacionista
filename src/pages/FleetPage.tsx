@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
+import { buscarPoolPaginado } from '@/lib/bubblePaginado';
 
 const statusConfig: Record<string, { label: string; dot: string; badge: string; icon: any }> = {
   'Ativa':        { label: 'Ativa',        dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',   icon: CheckCircle },
@@ -88,13 +89,12 @@ export default function FleetPage() {
     const fetchFleet = async () => {
       if (!currentShareholder.idLocadora) { setLoading(false); return; }
       try {
-        const response = await fetch('https://modocorreapp.com.br/api/1.1/wf/pool_frota', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ locadora: currentShareholder.idLocadora }),
-        });
-        const data = await response.json();
-        if (data.status === 'success') setFleetData(data.response);
+        const data = await buscarPoolPaginado(
+          'https://modocorreapp.com.br/api/1.1/wf/pool_frota',
+          { locadora: currentShareholder.idLocadora },
+          'veiculos',
+        );
+        if (data) setFleetData(data as FleetData);
       } catch (error) {
         console.error('Erro ao carregar frota:', error);
       } finally {

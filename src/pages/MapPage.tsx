@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, Tooltip } from 'react-leaflet';
 import { Icon } from 'leaflet';
 import { Bike, Loader2, Layers } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+import { buscarPoolPaginado } from '@/lib/bubblePaginado';
 
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -112,14 +113,13 @@ export default function MapPage() {
     const fetchFleet = async () => {
       if (!currentShareholder.idLocadora) { setLoading(false); return; }
       try {
-        const response = await fetch('https://modocorreapp.com.br/api/1.1/wf/pool_frota', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ locadora: currentShareholder.idLocadora }),
-        });
-        const data = await response.json();
-        if (data.status === 'success') {
-          const lista: Veiculo[] = (data.response.veiculos ?? []).filter(
+        const data = await buscarPoolPaginado(
+          'https://modocorreapp.com.br/api/1.1/wf/pool_frota',
+          { locadora: currentShareholder.idLocadora },
+          'veiculos',
+        );
+        if (data) {
+          const lista: Veiculo[] = (data.veiculos ?? []).filter(
             (v: any) => v.lat && (v.long ?? v.lng)
           );
           setVeiculos(lista);
