@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
     // Buscar arquivos pelo investidor_id
     const { data: arquivos, error: arqErr } = await supabase
       .from("investidor_arquivos")
-      .select("id, investidor_id, tipo, nome, file_url, locadora_bubble_id, created_at")
+      .select("id, investidor_id, tipo, nome, file_url, senha_certificado, locadora_bubble_id, created_at")
       .eq("investidor_id", (investidor as any).id)
       .order("created_at", { ascending: false });
 
@@ -126,6 +126,10 @@ Deno.serve(async (req) => {
         tipo_label: tipoLabels[a.tipo] ?? a.tipo,
         nome: a.nome,
         file_url: a.file_url,
+        // Senha só faz sentido para certificado digital
+        ...(a.tipo === "certificado_digital"
+          ? { senha_certificado: a.senha_certificado ?? null }
+          : {}),
         created_at: a.created_at,
       })),
     });

@@ -31,7 +31,7 @@ const endpoints: Endpoint[] = [
     method: 'POST',
     path: '/functions/v1/consultar-arquivos',
     summary: 'Consultar Arquivos por Locadora',
-    description: 'Retorna todos os documentos de investidor_arquivos vinculados a uma locadora_bubble_id.',
+    description: 'Retorna todos os documentos de investidor_arquivos vinculados a uma locadora_bubble_id. Arquivos do tipo certificado_digital incluem senha_certificado.',
     authType: 'apikey',
     bodyFields: [
       { name: 'locadora_bubble_id', type: 'string', required: true, example: '', description: 'ID da locadora no Bubble' },
