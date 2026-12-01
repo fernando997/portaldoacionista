@@ -72,16 +72,17 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Buscar investidor pela locadora_bubble_id
-    const { data: investidor, error: invErr } = await supabase
+    // Buscar investidores pela locadora_bubble_id. Pode haver mais de um
+    // (cadastro duplicado): os arquivos de todos entram na resposta, em vez de
+    // a consulta falhar com "multiple rows returned".
+    const { data: investidores, error: invErr } = await supabase
       .from("investidores")
       .select("id, nome")
-      .eq("locadora_bubble_id", locadora_bubble_id)
-      .maybeSingle();
+      .eq("locadora_bubble_id", locadora_bubble_id);
 
     if (invErr) throw invErr;
 
-    if (!investidor) {
+    if (!investidores || investidores.length === 0) {
       return json({
         success: true,
         locadora_bubble_id,
@@ -92,13 +93,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    const investidor_nome: string | null = (investidor as any).nome ?? null;
+    const investidor_nome: string | null =
+      (investidores as any[]).find((i) => i.nome)?.nome ?? null;
+    const investidorIds = (investidores as any[]).map((i) => i.id);
 
-    // Buscar arquivos pelo investidor_id
+    // Buscar arquivos de todos os investidores da locadora, mais recentes primeiro
     const { data: arquivos, error: arqErr } = await supabase
       .from("investidor_arquivos")
       .select("id, investidor_id, tipo, nome, file_url, senha_certificado, locadora_bubble_id, created_at")
-      .eq("investidor_id", (investidor as any).id)
+      .in("investidor_id", investidorIds)
       .order("created_at", { ascending: false });
 
     if (arqErr) throw arqErr;
