@@ -118,65 +118,12 @@ Deno.serve(async (req) => {
       outro: "Outro",
     };
 
-    // Certificados enviados pelo onboarding ficam em onboarding_requests
-    // (mesma lógica de vínculo usada em AdminAcionistaPage.loadOnboardingDocs)
-    const onbFields =
-      "id, pedido_id, certificado_digital_url, senha_certificado, created_at";
-    const onbs: any[] = [];
-    const seenPedidos = new Set<string>();
-    const addOnb = (o: any) => {
-      if (o && !seenPedidos.has(o.pedido_id)) {
-        seenPedidos.add(o.pedido_id);
-        onbs.push(o);
-      }
-    };
-
-    const { data: pedidos } = await supabase
-      .from("pedidos")
-      .select("numero, created_at")
-      .in("investidor_id", investidorIds);
-    const pedNums = (pedidos ?? []).map(
-      (p: any) =>
-        `PED-${new Date(p.created_at).getFullYear()}-${String(p.numero).padStart(4, "0")}`
-    );
-    if (pedNums.length > 0) {
-      const { data } = await supabase
-        .from("onboarding_requests")
-        .select(onbFields)
-        .in("pedido_id", pedNums);
-      (data ?? []).forEach(addOnb);
-    }
-
-    const { data: byInv } = await supabase
-      .from("onboarding_requests")
-      .select(onbFields)
-      .in("investidor_id", investidorIds);
-    (byInv ?? []).forEach(addOnb);
-
-    if (onbs.length === 0 && investidor_nome) {
-      const { data: byCliente } = await supabase
-        .from("onboarding_requests")
-        .select(onbFields)
-        .eq("cliente", investidor_nome);
-      (byCliente ?? []).forEach(addOnb);
-    }
-
-    const certificadosOnboarding = onbs
-      .filter((o) => o.certificado_digital_url)
-      .map((o) => ({
-        id: o.id,
-        tipo: "certificado_digital",
-        tipo_label: "Certificado Digital",
-        nome: `Certificado Digital (${o.pedido_id})`,
-        file_url: o.certificado_digital_url,
-        senha_certificado: o.senha_certificado ?? null,
-        origem: "onboarding",
-        pedido_id: o.pedido_id,
-        created_at: o.created_at,
-      }));
-
-    const lista = [
-      ...(arquivos ?? []).map((a: any) => ({
+    return json({
+      success: true,
+      locadora_bubble_id,
+      investidor_nome,
+      total: (arquivos ?? []).length,
+      arquivos: (arquivos ?? []).map((a: any) => ({
         id: a.id,
         tipo: a.tipo,
         tipo_label: tipoLabels[a.tipo] ?? a.tipo,
@@ -186,18 +133,8 @@ Deno.serve(async (req) => {
         ...(a.tipo === "certificado_digital"
           ? { senha_certificado: a.senha_certificado ?? null }
           : {}),
-        origem: "arquivos",
         created_at: a.created_at,
       })),
-      ...certificadosOnboarding,
-    ];
-
-    return json({
-      success: true,
-      locadora_bubble_id,
-      investidor_nome,
-      total: lista.length,
-      arquivos: lista,
     });
   } catch (err) {
     return json({ error: (err as Error).message }, 500);
